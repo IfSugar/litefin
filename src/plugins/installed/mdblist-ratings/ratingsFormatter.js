@@ -445,6 +445,21 @@ export function normalizeWebClientSettings(cfg = {}) {
 }
 
 /**
+ * Whether rating icons should link to their provider pages on this device.
+ *
+ * The server's "clickable rating icons" option applies to every client. TVs never get the
+ * links: the D-pad can't reach them (tabindex -1), only a pointer such as the LG Magic
+ * Remote can, and a provider's web page is of little use on a TV.
+ *
+ * @param {Object} [settings] - Normalized WebClientSettings
+ * @param {boolean} [isTv] - True on TV runtimes (Tizen, webOS, Android TV)
+ * @returns {boolean} True if rating icons should be rendered as links
+ */
+export function ratingLinksEnabled(settings, isTv) {
+    return Boolean(settings && settings.clickable === true) && !isTv;
+}
+
+/**
  * Deduplicates ratings by equivalent provider family (e.g. IMDb vs WhatsOn IMDb vs Simkl IMDb).
  * Preserves the one with the highest vote count, or first occurrence if votes are tied/missing.
  * Matches Jellyfin Web WebUiInjector deduplication behavior.

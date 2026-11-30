@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
     normalizeWebClientSettings,
     buildProviderHref,
     isDigitsOnly,
-    normalizeLeadingSlash
+    normalizeLeadingSlash,
+    ratingLinksEnabled
 } from '../src/plugins/installed/mdblist-ratings/ratingsFormatter.js';
 
 test('normalizeWebClientSettings parses clickable option from server response', () => {
@@ -194,4 +196,28 @@ test('MDBList plugin HTML rendering creates non-focusable clickable links only w
     assert.equal(htmlOff.includes('<a '), false);
     assert.ok(htmlOff.includes('provider-icon'));
     assert.ok(htmlOff.includes('mdblist-value'));
+});
+
+test('ratingLinksEnabled: links follow the server option, except on TVs', () => {
+    const on = normalizeWebClientSettings({ enableWebClickableRatingIcons: true });
+    const off = normalizeWebClientSettings({ enableWebClickableRatingIcons: false });
+
+    // Browser, desktop app, phone: the server option decides
+    assert.equal(ratingLinksEnabled(on, false), true);
+    assert.equal(ratingLinksEnabled(off, false), false);
+
+    // TVs (Tizen, webOS, Android TV): never, even with the server option on
+    assert.equal(ratingLinksEnabled(on, true), false);
+    assert.equal(ratingLinksEnabled(off, true), false);
+
+    // No settings loaded yet
+    assert.equal(ratingLinksEnabled(null, false), false);
+    assert.equal(ratingLinksEnabled(undefined, true), false);
+});
+
+test('MDBList plugin uses ratingLinksEnabled with the TV flag for both the links and the extra item lookup', () => {
+    const src = readFileSync(new URL('../src/plugins/installed/mdblist-ratings/index.js', import.meta.url), 'utf8');
+
+    assert.match(src, /const isClickable = ratingLinksEnabled\(activeSettings, platformInfo\.isTv\);/);
+    assert.match(src, /\(!finalImdbId \|\| !finalTmdbId\) && ratingLinksEnabled\(settings, platformInfo\.isTv\)/);
 });

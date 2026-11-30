@@ -11,11 +11,13 @@ import './mdblist-ratings.css';
 import { shouldShowScore } from '../../../utils/visibility.js';
 import { storage } from '../../../utils/StorageService.js';
 import { openExternalUrl } from '../../../pages/settings/modals/AboutDeviceSpecs.js';
+import { platformInfo } from '../../../utils/PlatformInfo.js';
 import {
     getMdbProviderInfo,
     normalizeWebClientSettings,
     filterAndOrderRatings,
-    buildProviderHref
+    buildProviderHref,
+    ratingLinksEnabled
 } from './ratingsFormatter.js';
 
 export default {
@@ -185,7 +187,9 @@ export default {
 
             // Determine if full item info from Jellyfin is required
             const awardsAllowed = includeAwards && settings.awards.enabled && this._awardsEnabledOnServer !== false;
-            const needsItemInfo = (!finalImdbId && awardsAllowed) || ((!finalImdbId || !finalTmdbId) && settings.clickable);
+            const needsItemInfo =
+                (!finalImdbId && awardsAllowed) ||
+                ((!finalImdbId || !finalTmdbId) && ratingLinksEnabled(settings, platformInfo.isTv));
 
             if (needsItemInfo) {
                 try {
@@ -371,7 +375,8 @@ export default {
         // Base URL for plugin assets
         const assetBase = `${this.api.serverUrl}/Plugins/MdbListRatings/Assets/`;
         const activeSettings = settings || this._settings;
-        const isClickable = Boolean(activeSettings && activeSettings.clickable === true);
+        // Links only off TVs (see ratingLinksEnabled)
+        const isClickable = ratingLinksEnabled(activeSettings, platformInfo.isTv);
 
         // Build items
         let html = '<div class="mdblist-ratings-row" tabindex="-1">';
